@@ -21,9 +21,11 @@ Specs: [PRD](../../docs/implementation-plans/chapters/ch02-evaluation-driven-dev
 
 ## Prerequisites
 
-Chapter 1 fixture profile working (`labs/ch01`). Python 3.12+, `uv`.
+Chapter 1 fixture profile working (`labs/ch01`), Python 3.12+ (verified on Python 3.13.14), and `uv` 0.5+ (verified on `uv 0.11.7`, tested on Windows 11 build 26300; runs on Linux/macOS as well).
 
 ## Run
+
+`uv sync --frozen` installs the exact package versions pinned in `uv.lock` without re-resolving or editing the lockfile and automatically includes `[dependency-groups] dev` (`pytest`, `ruff`).
 
 ```bash
 uv sync --frozen

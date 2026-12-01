@@ -68,7 +68,15 @@ The implementation is designed around these constraints:
 
 ## Implementation profile
 
-The specifications assume Python 3.12+, `uv`, FastAPI, Pydantic, pytest, OpenTelemetry-compatible instrumentation, PostgreSQL/pgvector where durable data or retrieval requires them, and Docker Compose for the mandatory local system profile. Exact dependency and image versions will be selected, pinned, hashed, and recorded when implementation begins.
+The labs require Python 3.12+ and [`uv`](https://docs.astral.sh/uv/) 0.5+ (supporting PEP 735 `[dependency-groups]`), with FastAPI, Pydantic, pytest, and OpenTelemetry-compatible instrumentation. The full fixture suite was tested and verified on **Windows 11 (build 26300, x86_64)** with **Python 3.13.14** and **`uv 0.11.7`**; the same fixture commands run on Linux and macOS as well.
+
+Install the exact pinned dependencies from `uv.lock` from the repository root:
+
+```bash
+uv sync --frozen
+```
+
+The `--frozen` flag tells `uv` to install the exact locked versions in `uv.lock` without re-resolving or modifying the lockfile. Because development tools (`pytest`, `pytest-asyncio`, `ruff`) live under `[dependency-groups] dev` in `pyproject.toml`, `uv sync --frozen` installs them automatically—do not pass `--extra dev`.
 
 Each chapter exposes one verification entry point:
 

@@ -33,6 +33,8 @@ deliverables:
 
 ## Run
 
+Requires Python 3.12+ and `uv` 0.5+ (verified on Windows 11 build 26300 with Python 3.13.14 and `uv 0.11.7`; runs on Linux/macOS as well). `uv sync --frozen` installs the exact pinned versions from `uv.lock` without modifying the lockfile and automatically includes `[dependency-groups] dev` (`pytest`, `ruff`).
+
 ```bash
 uv sync --frozen
 uv run policyops env up --lab ch03 --profile fixture

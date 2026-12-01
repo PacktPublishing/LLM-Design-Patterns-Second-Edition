@@ -20,14 +20,15 @@ Specs: [PRD](../../docs/implementation-plans/chapters/ch01-policyops-foundation/
 
 ## Prerequisites
 
-- Python 3.12+
-- [`uv`](https://docs.astral.sh/uv/) (or `pip install uv`)
+- Python 3.12+ (verified on Python 3.13.14)
+- [`uv`](https://docs.astral.sh/uv/) 0.5+ (verified on `uv 0.11.7`; install via `pip install uv` or the official installer)
+- Tested on **Windows 11 (build 26300, x86_64)**; commands also run on Linux and macOS (replace `set VAR=...` with `export VAR=...` in bash/zsh).
 
 No paid API keys, GPUs, or model downloads for the fixture profile.
 
 ## Run
 
-From the repository root:
+From the repository root, run `uv sync --frozen` first. The `--frozen` flag installs the exact dependency versions pinned in `uv.lock` without re-resolving or modifying the lockfile, and automatically installs `[dependency-groups] dev` (`pytest`, `pytest-asyncio`, `ruff`)—so do not pass `--extra dev`.
 
 ```bash
 uv sync --frozen
