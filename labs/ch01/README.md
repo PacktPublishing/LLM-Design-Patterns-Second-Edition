@@ -30,7 +30,7 @@ No paid API keys, GPUs, or model downloads for the fixture profile.
 From the repository root:
 
 ```bash
-uv sync --extra dev
+uv sync --frozen
 uv run policyops env up --lab ch01 --profile fixture
 uv run policyops verify ch01 --profile fixture --junit build/ch01/junit.xml --evidence build/ch01
 uv run policyops fault ch01 --scenario all
@@ -46,7 +46,7 @@ uv run pytest tests -q
 Start the API locally (replay adapter):
 
 ```bash
-uv sync --extra dev
+uv sync --frozen
 set POLICYOPS_FIXTURE_PACK=labs/ch01/fixtures
 uv run uvicorn policyops.api:app --host 127.0.0.1 --port 8080
 ```

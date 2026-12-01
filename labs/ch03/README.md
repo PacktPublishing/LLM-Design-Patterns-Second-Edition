@@ -34,7 +34,7 @@ deliverables:
 ## Run
 
 ```bash
-uv sync --extra dev
+uv sync --frozen
 uv run policyops env up --lab ch03 --profile fixture
 uv run policyops verify ch03 --profile fixture --junit build/ch03/junit.xml --evidence build/ch03
 uv run policyops env down --lab ch03

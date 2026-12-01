@@ -26,7 +26,7 @@ Chapter 1 fixture profile working (`labs/ch01`). Python 3.12+, `uv`.
 ## Run
 
 ```bash
-uv sync --extra dev
+uv sync --frozen
 python scripts/generate_ch02_cases.py
 uv run policyops env up --lab ch02 --profile fixture
 uv run policyops eval run --suite regression --profile fixture
