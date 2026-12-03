@@ -33,6 +33,9 @@ from policyops.deployment.schemas import (
 )
 from policyops.deployment.service import (
     BackupRestoreController,
+    CostBudgetController,
+    CostReservation,
+    Deadline,
     DeploymentRuntime,
     DeploymentVerification,
     DurableWorkQueue,
@@ -54,6 +57,9 @@ __all__ = [
     "CanaryReport",
     "ChaosResult",
     "CircuitBreakerState",
+    "CostBudgetController",
+    "CostReservation",
+    "Deadline",
     "DependencyDiagnostic",
     "DeploymentScorecard",
     "DeploymentRuntime",

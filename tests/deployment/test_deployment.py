@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from policyops.deployment import (
-    DeploymentVerification,
+    CostBudgetController,
+    Deadline,
     DeploymentRuntime,
+    DeploymentVerification,
     DurableWorkQueue,
     FailureClass,
     HealthChecker,
@@ -210,3 +212,43 @@ def test_deployment_fault_drills_cover_required_scenarios(tmp_path) -> None:
         "model": True,
         "queue": True,
     }
+
+
+def test_deadline_heartbeat_and_cost_reservation_helpers() -> None:
+    deadline = Deadline(deadline_ms=1_000)
+    assert deadline.child_timeout_ms(500, now_ms=700, min_useful_ms=100) == 300
+    assert deadline.child_timeout_ms(500, now_ms=950, min_useful_ms=100) is None
+
+    queue = DurableWorkQueue()
+    queue.offer(WorkItem(item_id="work-hb", envelope=fixture_envelope(), priority=0, payload_bytes=128))
+    lease = queue.claim("worker-a")
+    assert lease is not None
+    renewed = queue.heartbeat(lease, extend_ms=2_000, now_ms=lease.expires_at_ms - 100)
+    assert renewed is not None
+    assert renewed.expires_at_ms > lease.expires_at_ms
+    stale = lease.model_copy(update={"fencing_token": lease.fencing_token + 1})
+    assert queue.heartbeat(stale, extend_ms=2_000, now_ms=lease.expires_at_ms - 100) is None
+
+    budget = CostBudgetController(tenant_limit_cents=5.0)
+    rejected = budget.admit(
+        "tenant-alpha",
+        input_tokens=1_000,
+        max_output_tokens=500,
+        cached_input_tokens=500,
+        circuit_open=True,
+    )
+    assert rejected is None
+    assert budget.reserved_for("tenant-alpha") == 0.0
+
+    admitted = budget.admit(
+        "tenant-alpha",
+        input_tokens=1_000,
+        max_output_tokens=500,
+        cached_input_tokens=500,
+        circuit_open=False,
+        ttl_ms=1_000,
+        now_ms=1_000,
+    )
+    assert admitted is not None
+    assert budget.reserved_for("tenant-alpha", now_ms=1_500) > 0.0
+    assert budget.reserved_for("tenant-alpha", now_ms=2_001) == 0.0

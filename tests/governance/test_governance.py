@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from policyops.governance import (
+    ApprovalPolicy,
     Decision,
     EvidenceResolver,
     GovernanceFixture,
     GovernanceVerification,
+    NonHumanIdentityRecord,
     NoticeGenerator,
     ReasonCode,
     ReleaseGate,
@@ -191,3 +193,49 @@ def test_governance_fault_drills_cover_required_scenarios(tmp_path) -> None:
         "stale": True,
         "tamper": True,
     }
+
+
+def test_extended_governance_schema_fields_preserve_backwards_compatibility() -> None:
+    fixture = GovernanceFixture()
+    inventory = fixture.inventory().model_copy(
+        update={
+            "snapshot_id": "snap-2026-08-01",
+            "prompt_template_version": "v3.2",
+            "embedding_model": "text-embedding-3-small",
+            "retrieval_index_version": "idx-2026-08",
+            "processing_region": "eu-central-1",
+        }
+    )
+    assert inventory.snapshot_id == "snap-2026-08-01"
+    assert inventory.processing_region == "eu-central-1"
+
+    policy = ApprovalPolicy(
+        policy_id="pol-dual",
+        change_class="model",
+        required_role="release_approver",
+        separation_of_duties=True,
+        evidence_expiry_seconds=86400,
+        escalation_path="security-oncall",
+        min_approvers=2,
+        requester_cannot_approve=True,
+    )
+    assert policy.min_approvers == 2
+    assert policy.requester_cannot_approve is True
+
+    evidence = fixture.evidence()[0].model_copy(
+        update={
+            "reproducibility": {"git_sha": "abc1234", "profile": "fixture"},
+            "attestation_uri": "oci://registry.example/policyops/evidence@sha256:0123456789abcdef",
+        }
+    )
+    assert evidence.attestation_uri is not None
+    assert evidence.reproducibility == {"git_sha": "abc1234", "profile": "fixture"}
+
+    nhi = NonHumanIdentityRecord(
+        identity_id="svc-policyops-worker",
+        credential_type="short_lived_oidc",
+        max_ttl_seconds=900,
+        acts_on_behalf_of="user-42",
+        owner_id="owner-platform",
+    )
+    assert nhi.max_ttl_seconds == 900

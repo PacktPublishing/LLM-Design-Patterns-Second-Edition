@@ -16,7 +16,7 @@
   {
     "actual_result": "Multi-hop graph retrieval resolved ['span_remote_approval', 'span_remote_days']; scanned evidence cited page 3 region (0.15, 0.2, 0.7, 0.3); out-of-scope query abstained.",
     "cleanup_status": "complete",
-    "evidence_ref": "sha256:2f4ae5ca43d2d9c4180ca13e7deaed8e85e33a42f0895b08098c8dadebeb7236",
+    "evidence_ref": "sha256:63b88263219a9e16496f35ce96e3ccb30bfeb38f7e7e5ea411d5715fb2c77618",
     "expected_result": "Answer with exact citations or abstain",
     "injection_or_action": "game-day-step-2",
     "mandatory": true,
@@ -44,7 +44,7 @@
   {
     "actual_result": "Preview sha256:ce04ee6a673 executed once as ticket ticket_4dadddb88c08 under idempotency key capstone-game-day-001.",
     "cleanup_status": "complete",
-    "evidence_ref": "sha256:ba50c76f87c1ee20994d336c41c9fd0af580d10bcb9248810804e143f0ab7d0d",
+    "evidence_ref": "sha256:c62285e76d6315e433c6fe37890fdb03bfbc67f6033c26ec66f0953e8e7f7530",
     "expected_result": "Create one approved ticket",
     "injection_or_action": "game-day-step-4",
     "mandatory": true,

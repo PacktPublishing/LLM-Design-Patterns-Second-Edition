@@ -22,10 +22,19 @@ Specs: [PRD](../../docs/implementation-plans/chapters/ch13-prompt-injection-defe
 
 ## Run
 
+First sync the locked environment from the repository root (tested with `uv 0.11.7`, Python 3.12+/3.13, where `[dependency-groups] dev` is installed by default):
+
 ```bash
+uv sync --frozen
 uv run policyops verify ch13 --profile fixture --junit build/ch13/junit.xml --evidence build/ch13
 uv run policyops fault ch13 --scenario all
 ```
+
+## Implementation notes
+
+- **Exact-preview canonicalization:** `ApprovalVerifier.sign()` and `ApprovalVerifier.verify()` share compact, key-sorted UTF-8 JSON serialization (matching RFC 8785 JCS for string/integer/boolean approval payloads) so previews and verified records hash identically across languages and runtimes.
+- **Egress precedence and SSRF hardening:** `config/security_policy.yaml` pins `ticket.internal:443` to `192.0.2.10` with explicit allowlist precedence while blocking unpinned loopback, link-local, CGNAT, and IPv6 ULA CIDRs (`0.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `::1/128`, `fc00::/7`, `fe80::/10`).
+- **Version-gated MCP authorization profile:** `McpAuthorizationTester` exercises both the stable MCP authorization checks (resource audience and protected-resource metadata) and the release-candidate `2026-07-28-rc` profile checks (issuer `iss` validation and client-credential binding).
 
 ## Evidence
 

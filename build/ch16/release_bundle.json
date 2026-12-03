@@ -1,9 +1,9 @@
 {
   "bundle_id": "bundle-ch16-fixture",
-  "evidence_hash": "sha256:c2edab16530c86e709865a410168e8b5bd0a5c1b930ef0b5e136086a81c673ea",
-  "game_day_hash": "sha256:700639bbc6e3a331e69f73fc4ef129ae2abfe73617f6c05ed8a940cdd6e17421",
+  "evidence_hash": "sha256:3ec81e1ec2318713810b7f10ff5add87c20f115f2451ff72f721f5fd69b968af",
+  "game_day_hash": "sha256:9ba923a4a1882edb8b355fd14c1fb4ea7f8f562d30cdf551a1d7d2ebdb5a198f",
   "governance_decision_hash": "sha256:2cedcc2c54de275d51c88f121f1aed087668a817280a4b5da1bf040a7b86cc53",
-  "signature": "sha256:db8af32075f79443c48390b3ef036dcf1afb4033cdba1c1ff4125dc5fc2211ad",
+  "signature": "sha256:670d887cded9ecfed0babd6cb9c083fbc02b5f2fdb5f22d328df7559ebc465ca",
   "signed_by": "owner-release",
   "traceability_hash": "sha256:9dfa30fda91a2d34e90062ba4d73b376e2211bf4294c707fb952b023e8c76a46"
 }

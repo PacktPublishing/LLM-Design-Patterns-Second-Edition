@@ -33,7 +33,10 @@
       ],
       "scanned_citation": {
         "content_hash": "sha256:130a969ddbbfc05049c8b6b33aeabb45f83c3dca0f0cce5746d0feddc9cd92ce",
+        "ocr_confidence": null,
         "page": 3,
+        "parent_section_id": null,
+        "parser_warnings": [],
         "region": [
           0.15,
           0.2,
@@ -87,7 +90,7 @@
       "idempotency_key": "capstone-game-day-001",
       "preview_hash": "sha256:ce04ee6a67308d126bd101edbdc451f48db29506133cc52dfa3742a7828aa8bd",
       "preview_status": "preview",
-      "run_id": "caprun_824a6ce507",
+      "run_id": "caprun_a68231b90b",
       "seeded_failure_injected": true,
       "ticket_id": "ticket_4dadddb88c08"
     },

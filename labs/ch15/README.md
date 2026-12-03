@@ -21,10 +21,19 @@ Specs: [PRD](../../docs/implementation-plans/chapters/ch15-governance-release-re
 
 ## Run
 
+First sync the locked environment from the repository root (tested with `uv 0.11.7`, Python 3.12+/3.13, where `[dependency-groups] dev` is installed by default):
+
 ```bash
+uv sync --frozen
 uv run policyops verify ch15 --profile fixture --junit build/ch15/junit.xml --evidence build/ch15
 uv run policyops fault ch15 --scenario all
 ```
+
+## Implementation notes
+
+- **Regulatory baseline (August 2026):** Chapter 15 governance templates and timelines reflect the EU AI Act as amended by the EU Digital Omnibus on AI (Regulation (EU) 2026/1744) alongside NIST AI RMF and ISO/IEC 42001.
+- **Immutable artifact references:** Production `EvidenceRef.artifact_uri` and optional `attestation_uri` fields should point to immutable content-addressed URIs (such as `oci://registry.example/policyops/evidence@sha256:...`) paired with `reproducibility` metadata.
+- **Extended governance schemas:** `SystemInventory` supports optional `snapshot_id`, `prompt_template_version`, `embedding_model`, `retrieval_index_version`, and `processing_region` fields; `ApprovalPolicy` supports `min_approvers` and `requester_cannot_approve`; and `NonHumanIdentityRecord` models scoped machine identities with bounded TTLs.
 
 ## Evidence
 

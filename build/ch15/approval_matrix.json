@@ -4,7 +4,9 @@
     "escalation_path": "system owner",
     "evidence_expiry_seconds": 86400,
     "high_impact_required": true,
+    "min_approvers": 1,
     "policy_id": "approval-high-impact",
+    "requester_cannot_approve": true,
     "required_evidence_ids": [
       "ev-ch11-approval",
       "ev-ch14-deploy"
@@ -17,7 +19,9 @@
     "escalation_path": "platform owner",
     "evidence_expiry_seconds": 86400,
     "high_impact_required": false,
+    "min_approvers": 1,
     "policy_id": "approval-deployment",
+    "requester_cannot_approve": true,
     "required_evidence_ids": [
       "ev-ch14-deploy",
       "ev-ch13-security",

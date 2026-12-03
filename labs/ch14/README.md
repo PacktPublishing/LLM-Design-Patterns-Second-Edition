@@ -21,10 +21,19 @@ Specs: [PRD](../../docs/implementation-plans/chapters/ch14-policyops-deployment-
 
 ## Run
 
+First sync the locked environment from the repository root (tested with `uv 0.11.7`, Python 3.12+/3.13, where `[dependency-groups] dev` is installed by default):
+
 ```bash
+uv sync --frozen
 uv run policyops verify ch14 --profile fixture --junit build/ch14/junit.xml --evidence build/ch14
 uv run policyops fault ch14 --scenario all
 ```
+
+## Implementation notes
+
+- **Deadline propagation and lease heartbeats:** `Deadline.child_timeout_ms()` returns `None` when remaining budget falls below `min_useful_ms` so downstream hops do not start doomed work, and `DurableWorkQueue.heartbeat()` renews active worker leases while enforcing monotonic `fencing_token` ownership.
+- **Cost reservations and open circuits:** `CostBudgetController` accounts for `max_output_tokens`, cached-input token pricing, and reservation TTL expiry, and releases any reservation immediately when `admit()` observes an open circuit breaker.
+- **Realistic load testing:** Local fixture runs validate bounded admission and chaos invariants deterministically. Before production cutover, pair the load driver with a mock provider that simulates prefill and decode latency (TTFT/TPOT), streaming backpressure, TPM HTTP 429 bursts, and long-tail latency spikes.
 
 ## Evidence
 

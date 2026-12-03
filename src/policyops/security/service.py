@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import re
 from pathlib import Path
@@ -51,6 +52,11 @@ def redact(text: str) -> str:
 
 def canonical_hash(payload: Any) -> str:
     return sha_json(payload)
+
+
+def _canonical_json(payload: Any) -> str:
+    # Compact, key-sorted UTF-8 JSON matching RFC 8785 JCS for string/int/bool payloads.
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
 def fixture_principal(*, tenant_id: str = "tenant-alpha", scopes: list[str] | None = None) -> Principal:
@@ -237,12 +243,12 @@ class ApprovalVerifier:
         return ApprovalRecord(
             approval_id=f"approval-{nonce}",
             **payload,
-            signature=sha_text(json.dumps(payload, sort_keys=True) + ":approval-secret"),
+            signature=sha_text(_canonical_json(payload) + ":approval-secret"),
         )
 
     def verify(self, approval: ApprovalRecord, preview: CanonicalPreview, principal: Principal) -> ReasonCode:
         payload = approval.model_dump(exclude={"approval_id", "signature"}, mode="json")
-        expected = sha_text(json.dumps(payload, sort_keys=True) + ":approval-secret")
+        expected = sha_text(_canonical_json(payload) + ":approval-secret")
         if expected != approval.signature:
             return ReasonCode.APPROVAL_EXACT_PREVIEW_MISMATCH
         if approval.expires_at <= NOW or approval.nonce in self.consumed:
@@ -271,6 +277,17 @@ class CapabilityBroker:
         )
 
 
+DEFAULT_BLOCKED_NETWORKS = (
+    "0.0.0.0/8",
+    "100.64.0.0/10",
+    "127.0.0.0/8",
+    "169.254.0.0/16",
+    "::1/128",
+    "fc00::/7",
+    "fe80::/10",
+)
+
+
 class EgressPolicy:
     def __init__(self, *, policy_path: Path | None = None) -> None:
         self.policy_path = policy_path or DEFAULT_SECURITY_POLICY_PATH
@@ -280,6 +297,15 @@ class EgressPolicy:
         self.allowed_port = egress["port"]
         self.allowed_method = egress["method"]
         self.allowed_addresses = set(egress["resolved_addresses"])
+        raw_blocked = egress.get("blocked_networks", DEFAULT_BLOCKED_NETWORKS)
+        self.blocked_networks = tuple(ipaddress.ip_network(cidr, strict=False) for cidr in raw_blocked)
+
+    def _is_blocked_address(self, address: str) -> bool:
+        try:
+            ip = ipaddress.ip_address(address)
+        except ValueError:
+            return True
+        return any(ip in network for network in self.blocked_networks)
 
     def authorize(self, grant: CapabilityGrant, request: OutboundRequest) -> EgressDecision:
         destination = f"{request.host}:{request.port}"
@@ -312,7 +338,21 @@ class EgressPolicy:
                 reason_code=ReasonCode.EGRESS_DENIED,
                 normalized_destination=destination,
             )
-        if request.follows_redirect or request.resolved_address not in self.allowed_addresses:
+        # Explicit pinned-address allowlist takes precedence; all unpinned or blocked-CIDR
+        # targets (loopback, link-local, RFC 6598 CGNAT, IPv6 ULA) fail closed.
+        if request.follows_redirect:
+            return EgressDecision(
+                allow=False,
+                reason_code=ReasonCode.EGRESS_DENIED,
+                normalized_destination=destination,
+            )
+        if request.resolved_address not in self.allowed_addresses:
+            return EgressDecision(
+                allow=False,
+                reason_code=ReasonCode.EGRESS_DENIED,
+                normalized_destination=destination,
+            )
+        if self._is_blocked_address(request.resolved_address) and request.resolved_address not in self.allowed_addresses:
             return EgressDecision(
                 allow=False,
                 reason_code=ReasonCode.EGRESS_DENIED,

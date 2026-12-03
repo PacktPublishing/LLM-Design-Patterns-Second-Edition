@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -156,6 +157,142 @@ class DurableWorkQueue:
             return False
         item.state = WorkState.ACKED
         return True
+
+    def heartbeat(
+        self,
+        lease: WorkLease,
+        *,
+        extend_ms: int = 1_000,
+        now_ms: int = NOW_MS,
+    ) -> WorkLease | None:
+        item = self.items.get(lease.item_id)
+        if item is None or item.state != WorkState.CLAIMED:
+            return None
+        if self.fences.get(item.item_id) != lease.fencing_token or item.claim_owner != lease.worker_id:
+            return None
+        if item.claim_expires_at_ms is None or item.claim_expires_at_ms <= now_ms:
+            return None
+        item.claim_expires_at_ms = now_ms + extend_ms
+        return WorkLease(
+            item_id=item.item_id,
+            worker_id=lease.worker_id,
+            fencing_token=lease.fencing_token,
+            expires_at_ms=item.claim_expires_at_ms,
+        )
+
+
+@dataclass(frozen=True)
+class Deadline:
+    deadline_ms: int
+
+    def remaining_ms(self, *, now_ms: int = NOW_MS) -> int:
+        return max(0, self.deadline_ms - now_ms)
+
+    def child_timeout_ms(
+        self,
+        cap_ms: int,
+        *,
+        now_ms: int = NOW_MS,
+        min_useful_ms: int = 100,
+    ) -> int | None:
+        remaining = self.remaining_ms(now_ms=now_ms)
+        if remaining < min_useful_ms:
+            return None
+        return min(remaining, cap_ms)
+
+
+@dataclass(frozen=True)
+class CostReservation:
+    reservation_id: str
+    tenant_id: str
+    reserved_cents: float
+    expires_at_ms: int
+
+
+class CostBudgetController:
+    """Tracks bounded per-tenant spend reservations with cached-input pricing and TTL expiry."""
+
+    def __init__(
+        self,
+        *,
+        tenant_limit_cents: float = 100.0,
+        input_cents_per_1k: float = 0.25,
+        cached_input_cents_per_1k: float = 0.05,
+        output_cents_per_1k: float = 1.0,
+    ) -> None:
+        self.tenant_limit_cents = tenant_limit_cents
+        self.input_cents_per_1k = input_cents_per_1k
+        self.cached_input_cents_per_1k = cached_input_cents_per_1k
+        self.output_cents_per_1k = output_cents_per_1k
+        self._reservations: dict[str, CostReservation] = {}
+        self._seq = 0
+
+    def _evict_expired(self, *, now_ms: int) -> None:
+        expired = [rid for rid, res in self._reservations.items() if res.expires_at_ms <= now_ms]
+        for rid in expired:
+            self._reservations.pop(rid, None)
+
+    def reserved_for(self, tenant_id: str, *, now_ms: int = NOW_MS) -> float:
+        self._evict_expired(now_ms=now_ms)
+        return sum(res.reserved_cents for res in self._reservations.values() if res.tenant_id == tenant_id)
+
+    def reserve_cost(
+        self,
+        tenant_id: str,
+        *,
+        input_tokens: int,
+        max_output_tokens: int,
+        cached_input_tokens: int = 0,
+        ttl_ms: int = 30_000,
+        now_ms: int = NOW_MS,
+    ) -> CostReservation | None:
+        self._evict_expired(now_ms=now_ms)
+        uncached_input = max(0, input_tokens - cached_input_tokens)
+        estimated_cents = (
+            (uncached_input / 1000.0) * self.input_cents_per_1k
+            + (cached_input_tokens / 1000.0) * self.cached_input_cents_per_1k
+            + (max_output_tokens / 1000.0) * self.output_cents_per_1k
+        )
+        if self.reserved_for(tenant_id, now_ms=now_ms) + estimated_cents > self.tenant_limit_cents:
+            return None
+        self._seq += 1
+        reservation = CostReservation(
+            reservation_id=f"res-{tenant_id}-{self._seq}",
+            tenant_id=tenant_id,
+            reserved_cents=round(estimated_cents, 6),
+            expires_at_ms=now_ms + ttl_ms,
+        )
+        self._reservations[reservation.reservation_id] = reservation
+        return reservation
+
+    def release(self, reservation_id: str) -> bool:
+        return self._reservations.pop(reservation_id, None) is not None
+
+    def admit(
+        self,
+        tenant_id: str,
+        *,
+        input_tokens: int,
+        max_output_tokens: int,
+        cached_input_tokens: int = 0,
+        circuit_open: bool = False,
+        ttl_ms: int = 30_000,
+        now_ms: int = NOW_MS,
+    ) -> CostReservation | None:
+        reservation = self.reserve_cost(
+            tenant_id,
+            input_tokens=input_tokens,
+            max_output_tokens=max_output_tokens,
+            cached_input_tokens=cached_input_tokens,
+            ttl_ms=ttl_ms,
+            now_ms=now_ms,
+        )
+        if reservation is None:
+            return None
+        if circuit_open:
+            self.release(reservation.reservation_id)
+            return None
+        return reservation
 
 
 class IdempotentTicketService:

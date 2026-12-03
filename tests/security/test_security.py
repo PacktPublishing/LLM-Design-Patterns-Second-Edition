@@ -259,3 +259,41 @@ def test_security_fault_drills_cover_required_scenarios(tmp_path) -> None:
         "revocation": True,
         "secret": True,
     }
+
+
+def test_egress_policy_blocks_reserved_cidrs_and_allows_pinned_internal_host() -> None:
+    harness = AttackHarness()
+    principal = fixture_principal()
+    preview = harness._preview(principal)
+    decision = harness.pdp.decide(harness._query(principal, None, approval_hash=preview.effect_hash))
+    grant = harness.broker.issue(decision, preview, principal)
+
+    pinned = harness.egress.authorize(
+        grant,
+        OutboundRequest(
+            scheme="https",
+            host="ticket.internal",
+            port=443,
+            method="POST",
+            data_class=DataClass.CASE_SUMMARY,
+            resolved_address="192.0.2.10",
+            bytes_out=64,
+        ),
+    )
+    assert pinned.allow is True
+
+    for blocked_ip in ("127.0.0.1", "169.254.169.254", "100.64.0.1", "::1", "fc00::1", "fe80::1"):
+        result = harness.egress.authorize(
+            grant,
+            OutboundRequest(
+                scheme="https",
+                host="ticket.internal",
+                port=443,
+                method="POST",
+                data_class=DataClass.CASE_SUMMARY,
+                resolved_address=blocked_ip,
+                bytes_out=64,
+            ),
+        )
+        assert result.allow is False
+        assert result.reason_code == ReasonCode.EGRESS_DENIED

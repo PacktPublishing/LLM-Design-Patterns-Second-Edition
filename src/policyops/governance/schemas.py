@@ -49,6 +49,19 @@ class SystemInventory(StrictModel):
     tools: list[str]
     owners: list[str]
     non_goals: list[str]
+    snapshot_id: str | None = None
+    prompt_template_version: str | None = None
+    embedding_model: str | None = None
+    retrieval_index_version: str | None = None
+    processing_region: str | None = None
+
+
+class NonHumanIdentityRecord(StrictModel):
+    identity_id: str
+    credential_type: Literal["short_lived_oidc", "mtls", "scoped_api_token"]
+    max_ttl_seconds: int = Field(gt=0)
+    acts_on_behalf_of: str | None = None
+    owner_id: str
 
 
 class RiskRecord(StrictModel):
@@ -74,6 +87,8 @@ class ApprovalPolicy(StrictModel):
     escalation_path: str
     required_evidence_ids: list[str] = Field(default_factory=list)
     high_impact_required: bool = False
+    min_approvers: int = Field(default=1, ge=1)
+    requester_cannot_approve: bool = True
 
 
 class SignatureEnvelope(StrictModel):
@@ -98,6 +113,8 @@ class EvidenceRef(StrictModel):
     result: Literal["pass", "fail"]
     signature: SignatureEnvelope
     reviewed_by: str
+    reproducibility: dict[str, str] | None = None
+    attestation_uri: str | None = None
 
 
 class ControlRecord(StrictModel):
